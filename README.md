@@ -18,6 +18,7 @@ Este projeto é uma aplicação Full Stack composta por uma API REST em Java e u
 [ ] Dashboard de Vendas e Relatórios
 
 ### 📂 Estrutura do Projeto
+```text
 pizzaria-projeto/
 ├── backend/
 │   └── pizzaria-api/          # API Spring Boot (Java 21)
@@ -27,12 +28,12 @@ pizzaria-projeto/
 ├── frontend/
 │   └── pizzaria-nuxt/         # Interface Nuxt 4 (Vue 3 + Tailwind)
 │       ├── components/
-│       │   ├── Pizza/         # Componentes de Gestão de Pizzas
-│       │   └── Cliente/       # Componentes de Gestão de Clientes
+│       │   ├── Pizza/         # Módulo de Pizzas (Tabela/Registro)
+│       │   └── Cliente/       # Módulo de Clientes (Tabela/Registro)
 │       ├── pages/
 │       │   └── index.vue      # Dashboard Principal
 │       └── ...
-└── README.md
+└── README.md```
 
 ### ⚙️ Backend: Spring Boot
 * Tecnologias: Java 21, Spring Boot 3.x, Spring Data JPA, MySQL.
@@ -54,9 +55,4 @@ pizzaria-projeto/
 
 #### 💡 Notas Importantes
 * *Ordem de Execução*: Inicia sempre o Backend antes do Frontend para garantir que a sincronização de dados (Hydration) ocorra sem erros.
-* 
-
-### Observações
-* O frontend consome a API do backend para exibir e manipular dados.
-* Certifique-se de que o backend esteja rodando antes de usar o frontend.
-* O projeto é modular e pode ser expandido facilmente.
+* *Organização Modular*: Os componentes estão organizados por domínio (Pasta Pizza e Pasta Cliente) para facilitar a manutenção e escalabilidade do projeto.

@@ -6,30 +6,32 @@
 	</div>
 	<h3 class="text-lg font-medium text-gray-900">Nenhuma pizza cadastrada!</h3>
 	<p class="text-gray-500 mb-6">Parece que o cardápio está vazio no momento.</p>
-	<button class="bg-blue-500 hover:bg-blue-700 text-white uppercase text-xs font-bold py-2 px-4 rounded" @click="exibirForm = !exibirForm">
+	<button :disabled="submitting" class="bg-blue-500 hover:bg-blue-700 text-white uppercase text-xs font-bold py-2 px-4 rounded" @click="exibirForm = !exibirForm">
 		Registrar Pizza
 	</button>
 
-	<div v-if="exibirForm" class="w-6/12 mt-8 p-4 border border-gray-200 rounded bg-white shadow-inner">
+	<p v-if="submitError" role="alert" class="mt-4 text-red-600">{{ submitError }}</p>
+
+	<div v-if="exibirForm" class="w-full md:w-6/12 mt-8 p-4 border border-gray-200 rounded bg-white shadow-inner">
 		<h4 class="font-bold mb-4">Novo Cadastro</h4>
-		<form @submit.prevent="criarPizza()">
+		<form @submit.prevent="criarPizza()" :aria-busy="submitting">
 			<div class="mb-3">
 				<label for="pizzaNome">Nome: <span class="text-red-500">*</span></label>
-				<input type="text" id="pizzaNome" v-model="pizzaForm.nome" required class="w-full p-1 mb-1 border border-gray-200 rounded">
+				<input :disabled="submitting" type="text" id="pizzaNome" v-model="pizzaForm.nome" required class="w-full p-1 mb-1 border border-gray-200 rounded">
 			</div>
 			<div class="mb-3">
 				<label for="pizzaDescricao">Descrição:</label>
-				<input type="text" id="pizzaDescricao" v-model="pizzaForm.descricao" class="w-full p-1 mb-1 border border-gray-200 rounded">
+				<input :disabled="submitting" type="text" id="pizzaDescricao" v-model="pizzaForm.descricao" class="w-full p-1 mb-1 border border-gray-200 rounded">
 			</div>
 			<div class="mb-3">
 				<label for="pizzaPreco">Preço: <span class="text-red-500">*</span></label>
-				<input type="number" id="pizzaPreco" v-model="pizzaForm.preco" required class="w-full p-1 mb-1 border border-gray-200 rounded">
+				<input :disabled="submitting" type="number" id="pizzaPreco" v-model.number="pizzaForm.preco" min="0.01" step="0.01" required class="w-full p-1 mb-1 border border-gray-200 rounded">
 			</div>
 			<div class="flex justify-end gap-2">
-				<button type="submit" class="bg-blue-500 hover:bg-blue-700 text-white uppercase text-xs font-bold py-2 px-4 rounded order-2">
-					Salvar
+				<button :disabled="submitting" type="submit" class="bg-blue-500 hover:bg-blue-700 text-white uppercase text-xs font-bold py-2 px-4 rounded order-2">
+					{{ submitting ? 'Salvando...' : 'Salvar' }}
 				</button>
-				<button type="button" class="text-red-500 hover:text-red-700 font-bold uppercase text-xs py-2 px-4 order-1" @click="cancelarCadastro()">
+				<button :disabled="submitting" type="button" class="text-red-500 hover:text-red-700 font-bold uppercase text-xs py-2 px-4 order-1" @click="cancelarCadastro()">
 					Cancelar
 				</button>
 			</div>
@@ -39,27 +41,47 @@
 
 <script setup>
 const config = useRuntimeConfig();
-
-// Controla a exibição do formulário de registro
 const exibirForm = ref(false);
+const pizzaForm = ref({ nome: '', descricao: '', preco: '' });
+const submitting = ref(false);
+const submitError = ref('');
 
-// Formulário para registrar nova pizza
-const pizzaForm = ref({nome: '', descricao: '', preco: ''});
-
-// Registrar nova pizza
 const criarPizza = async () => {
-	await $fetch(`${config.public.apiBase}/pizzas`, { // Envia os dados do formulário para a API
-		method: 'POST', // Método HTTP para criar um novo recurso
-		body: pizzaForm.value // Envia os dados do formulário como corpo da requisição
-	});
-
-	refreshNuxtData(); // Atualiza os dados para refletir a nova pizza na lista
-}
+  if (submitting.value) return;
+  submitError.value = '';
+  const nome = pizzaForm.value.nome.trim();
+  const preco = Number(pizzaForm.value.preco);
+  if (!nome || pizzaForm.value.preco === '' || !Number.isFinite(preco) || preco <= 0) {
+    submitError.value = 'Informe um nome e um preço maior que zero.';
+    return;
+  }
+  submitting.value = true;
+  try {
+    await $fetch(`${config.public.apiBase}/pizzas`, {
+      method: 'POST',
+      body: { ...pizzaForm.value, nome, preco }
+    });
+  } catch {
+    submitError.value = 'Não foi possível salvar a pizza. Confira sua conexão e tente novamente.';
+    return;
+  } finally {
+    submitting.value = false;
+  }
+  pizzaForm.value = { nome: '', descricao: '', preco: '' };
+  exibirForm.value = false;
+  try {
+    await refreshNuxtData();
+  } catch {
+    submitError.value = 'A pizza foi salva, mas a lista não pôde ser atualizada. Recarregue a página.';
+  }
+};
 
 const cancelarCadastro = () => {
-	exibirForm.value = false; // Esconde o formulário de registro
-	pizzaForm.value = {nome: '', descricao: '', preco: ''}; // Limpa os dados do formulário
-}
+  if (submitting.value) return;
+  exibirForm.value = false;
+  submitError.value = '';
+  pizzaForm.value = { nome: '', descricao: '', preco: '' };
+};
 </script>
 
 <style>
